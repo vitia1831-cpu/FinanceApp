@@ -1,0 +1,1818 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0D1117">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>◈ Дневник накоплений</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg: #0a0c10;
+            --surface: rgba(22, 27, 34, 0.95);
+            --surface2: rgba(33, 38, 45, 0.9);
+            --surface3: #2D333B;
+            --border: rgba(48, 54, 61, 0.5);
+            --blue: #58A6FF;
+            --blue-glow: rgba(88, 166, 255, 0.2);
+            --green: #3FB950;
+            --green-dim: #196127;
+            --red: #F85149;
+            --orange: #F0883E;
+            --purple: #BC8CFF;
+            --teal: #39D353;
+            --text: #E6EDF3;
+            --text-sub: #8B949E;
+            --yellow: #E3B341;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+
+            /* Layout heights with safe area */
+            --header-h: calc(44px + env(safe-area-inset-top));
+            --nav-h: calc(66px + env(safe-area-inset-bottom));
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            background-image: radial-gradient(circle at 20% 50%, rgba(88, 166, 255, 0.05) 0%, transparent 50%),
+                              radial-gradient(circle at 80% 80%, rgba(188, 140, 255, 0.05) 0%, transparent 50%);
+            color: var(--text);
+        }
+
+        .bg-blur {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .bg-blur::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background: radial-gradient(circle, rgba(88,166,255,0.1) 0%, transparent 70%);
+            animation: float 20s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(5%, 5%) rotate(5deg); }
+        }
+
+        /* ── Header ── */
+        .status-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--header-h);
+            padding: env(safe-area-inset-top) 16px 0;
+            display: flex;
+            align-items: flex-end;
+            padding-bottom: 10px;
+            background: var(--surface);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            color: var(--text-sub);
+            justify-content: space-between;
+            z-index: 99;
+        }
+
+        /* ── Swipe container ── */
+        .swipe-container {
+            position: fixed;
+            top: var(--header-h);
+            left: 0;
+            right: 0;
+            bottom: var(--nav-h);
+            overflow: hidden;
+            touch-action: pan-y pinch-zoom;
+        }
+
+        .tabs-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            will-change: transform;
+        }
+
+        .tab-content {
+            flex: 0 0 100%;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* ── Container ── */
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 14px 14px 24px;
+            width: 100%;
+        }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--surface);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--blue);
+        }
+
+        /* ── Forms ── */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0; /* prevent overflow */
+        }
+
+        .form-field label {
+            font-size: 11px;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        input, select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 11px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            width: 100%;
+            min-width: 0;
+            max-width: 100%;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            /* Prevent iOS zoom on focus */
+            font-size: max(16px, 14px);
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        /* Restore sensible font-size after iOS zoom fix */
+        @supports (font-size: max(1px, 1px)) {
+            input, select {
+                font-size: 14px;
+            }
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px var(--blue-glow);
+        }
+
+        input[type="date"],
+        input[type="month"] {
+            color-scheme: dark;
+        }
+
+        /* ── Buttons ── */
+        .btn {
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: opacity 0.15s, transform 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            white-space: nowrap;
+            min-height: 44px;
+            -webkit-appearance: none;
+        }
+
+        .btn:active { opacity: 0.8; transform: scale(0.97); }
+
+        .btn-primary  { background: var(--blue);   color: #fff; box-shadow: 0 4px 12px rgba(88,166,255,0.3); }
+        .btn-success  { background: var(--green);  color: #fff; box-shadow: 0 4px 12px rgba(63,185,80,0.3); }
+        .btn-danger   { background: var(--red);    color: #fff; }
+        .btn-purple   { background: var(--purple); color: #fff; }
+
+        /* ── Metrics ── */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .metric-card {
+            background: var(--surface2);
+            border-radius: 16px;
+            padding: 12px;
+            text-align: center;
+            border: 1px solid var(--border);
+            min-width: 0;
+        }
+
+        .metric-label {
+            font-size: 10px;
+            color: var(--text-sub);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .metric-value {
+            font-size: 18px;
+            font-weight: 700;
+            word-break: break-all;
+        }
+
+        /* ── Tables ── */
+        .table-wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            border-radius: 12px;
+            width: 100%;
+            /* Allow native horizontal scroll inside tables */
+            touch-action: pan-x pan-y;
+            /* Subtle scroll indicator shadow */
+            box-shadow: inset -8px 0 8px -8px rgba(88,166,255,0.15);
+        }
+
+        /* Remove shadow when not overflowing (JS not needed, fade works) */
+        .table-wrapper::-webkit-scrollbar {
+            height: 3px;
+        }
+        .table-wrapper::-webkit-scrollbar-thumb {
+            background: var(--blue);
+            border-radius: 3px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            table-layout: auto;
+        }
+
+        th, td {
+            padding: 9px 6px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td:first-child, th:first-child {
+            padding-left: 8px;
+        }
+
+        th {
+            background: var(--surface2);
+            color: var(--blue);
+            font-weight: 600;
+            font-size: 10px;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        tr:hover td {
+            background: rgba(88, 166, 255, 0.05);
+        }
+
+        /* ── Bottom nav ── */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--nav-h);
+            padding: 6px 8px env(safe-area-inset-bottom);
+            background: var(--surface);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            font-size: 10px;
+            cursor: pointer;
+            transition: color 0.2s, background 0.2s;
+            padding: 6px 14px;
+            border-radius: 40px;
+            min-width: 0;
+            -webkit-appearance: none;
+        }
+
+        .nav-item span:first-child { font-size: 22px; }
+
+        .nav-item.active {
+            color: var(--blue);
+            background: rgba(88, 166, 255, 0.15);
+        }
+
+        .nav-item:active { opacity: 0.7; }
+
+        /* ── Charts ── */
+        .chart-wrapper { margin-bottom: 22px; }
+
+        .chart-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 12px;
+            padding-left: 2px;
+        }
+
+        .chart-container {
+            background: var(--surface2);
+            border-radius: 16px;
+            padding: 12px;
+        }
+
+        canvas { max-width: 100%; height: auto !important; }
+
+        /* ── Modal ── */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: var(--surface);
+            border-radius: 24px;
+            padding: 22px;
+            max-width: 360px;
+            width: 100%;
+            border: 1px solid var(--border);
+            animation: modalFadeIn 0.2s ease;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-content h3 {
+            color: var(--blue);
+            margin-bottom: 14px;
+            font-size: 17px;
+        }
+
+        .modal-detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 9px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .modal-detail-row span:first-child {
+            color: var(--text-sub);
+            flex-shrink: 0;
+        }
+
+        .modal-detail-row span:last-child {
+            font-weight: 600;
+            color: var(--text);
+            text-align: right;
+            word-break: break-all;
+        }
+
+        .close-modal {
+            margin-top: 18px;
+            background: var(--blue);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            width: 100%;
+            cursor: pointer;
+            min-height: 44px;
+        }
+
+        /* ── Forecast table ── */
+        .forecast-table th,
+        .forecast-table td {
+            padding: 7px 4px;
+            font-size: 11px;
+            vertical-align: middle;
+        }
+
+        .forecast-table th { font-size: 10px; }
+
+        .forecast-table input[type=number] {
+            -moz-appearance: textfield;
+        }
+        .forecast-table input[type=number]::-webkit-inner-spin-button,
+        .forecast-table input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+        }
+
+        /* Inline inputs inside table cells */
+        .fc-dep-input, .fc-rate-input {
+            width: 68px !important;
+            padding: 4px 6px !important;
+            font-size: 12px !important;
+            border-radius: 8px !important;
+            background: var(--surface3) !important;
+            border: 1px solid var(--border) !important;
+            color: var(--text) !important;
+            min-height: unset !important;
+            -webkit-appearance: none !important;
+            appearance: none !important;
+        }
+
+        .fc-rate-input { color: var(--teal) !important; width: 56px !important; }
+
+        /* ── Scrollbars ── */
+        ::-webkit-scrollbar { width: 3px; height: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--blue); border-radius: 10px; }
+
+        /* ── Responsive tweaks for very small screens ── */
+        @media (max-width: 360px) {
+            .container { padding: 10px 10px 20px; }
+            .metric-value { font-size: 15px; }
+            .card { padding: 12px; }
+            .nav-item { padding: 6px 8px; font-size: 9px; }
+            .nav-item span:first-child { font-size: 20px; }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<div class="bg-blur"></div>
+
+<div class="status-bar">
+    <span id="statusMsg">◈ Готов к работе</span>
+    <span id="totalAmount">💰 0 ₽</span>
+</div>
+
+<div class="swipe-container">
+    <div class="tabs-wrapper" id="tabsWrapper">
+        <!-- Вкладка Дневник -->
+        <div id="diary" class="tab-content">
+            <div class="container">
+                <div class="card" style="background: var(--gradient-1); border: none;">
+                    <div style="text-align: center;">
+                        <div style="font-size: 13px; opacity: 0.9;">💰 Итоговый баланс</div>
+                        <div style="font-size: 36px; font-weight: 800; letter-spacing: -1px;" id="balanceDisplay">0 ₽</div>
+                        <div style="font-size: 11px; opacity: 0.75;">с учётом всех процентов</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">➕ Новое пополнение</div>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label>📅 Дата</label>
+                            <input type="date" id="depositDate">
+                        </div>
+                        <div class="form-field">
+                            <label>💰 Сумма (₽)</label>
+                            <input type="number" id="depositAmount" step="any" placeholder="1000">
+                        </div>
+                        <div class="form-field">
+                            <label>👤 Пользователь</label>
+                            <select id="depositUser"></select>
+                        </div>
+                    </div>
+                    <button class="btn btn-success" onclick="addDeposit()">➕ Добавить пополнение</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">🎯 Цель месяца</div>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label>📆 Месяц</label>
+                            <input type="month" id="targetMonth">
+                        </div>
+                        <div class="form-field">
+                            <label>🎯 Целевая сумма</label>
+                            <input type="number" id="targetAmount" step="any" placeholder="0">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveTarget()">💾 Сохранить цель</button>
+                    <div id="targetInfo" style="margin-top: 12px; font-size: 12px; padding: 8px; background: var(--surface2); border-radius: 12px;"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📈 Ставка месяца</div>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label>📆 Месяц</label>
+                            <input type="month" id="rateMonth">
+                        </div>
+                        <div class="form-field">
+                            <label>💹 Годовая ставка (%)</label>
+                            <input type="number" id="rateValue" step="0.01" placeholder="0">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveRate()">💾 Сохранить ставку</button>
+                    <div id="rateInfo" style="margin-top: 12px; font-size: 12px; padding: 8px; background: var(--surface2); border-radius: 12px;"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📜 История операций</div>
+                    <div class="table-wrapper">
+                        <table id="historyTable">
+                            <thead><tr><th>№</th><th>Дата</th><th>Пользователь</th><th>Сумма</th><th>Статус</th><th></th></tr></thead>
+                            <tbody id="historyBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Вкладка Статистика -->
+        <div id="stats" class="tab-content">
+            <div class="container">
+                <div class="metrics-grid" id="metricsGrid"></div>
+                <div id="debtCard"></div>
+                <div id="syncBanner"></div>
+                
+                <div class="card">
+                    <div class="card-title">💾 Фактические накопления по месяцам</div>
+                    <div class="table-wrapper">
+                        <table id="actualSavingsTable">
+                            <thead><tr><th>Месяц</th><th>Взносы</th><th>Проценты</th><th>Итого на конец</th><th>До цели</th></tr></thead>
+                            <tbody id="actualSavingsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">📊 Статус по месяцам</div>
+                    <div class="table-wrapper">
+                        <table id="statusTable">
+                            <thead><tr><th>Месяц</th><th>Ставка</th><th>Цель</th><th>Собрано</th><th>Доход %</th><th>Статус</th></tr></thead>
+                            <tbody id="statusBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="chart-wrapper">
+                        <div class="chart-title">📈 Динамика по пользователям</div>
+                        <div class="chart-container">
+                            <canvas id="chartByUser"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-wrapper">
+                        <div class="chart-title">📊 Пополнения по месяцам</div>
+                        <div class="chart-container">
+                            <canvas id="chartMonthly"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-wrapper">
+                        <div class="chart-title">📈 Накопления нарастающим итогом</div>
+                        <div class="chart-container">
+                            <canvas id="chartCumulative"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="unsyncBlock"></div>
+            </div>
+        </div>
+
+        <!-- Вкладка Прогноз -->
+        <div id="forecast" class="tab-content">
+            <div class="container">
+                <div class="card">
+                    <div class="card-title">🔮 Параметры прогноза</div>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label>⏱ Срок (месяцев)</label>
+                            <input type="number" id="fcMonths" value="12" onblur="saveForecastState()">
+                        </div>
+                        <div class="form-field">
+                            <label>📈 Базовая ставка (%)</label>
+                            <input type="number" id="fcRate" value="8.5" step="0.1" onblur="saveForecastState()">
+                        </div>
+                        <div class="form-field">
+                            <label>💰 Ежемес. пополнение</label>
+                            <input type="number" id="fcDep" value="10000" onblur="saveForecastState()">
+                        </div>
+                        <div class="form-field">
+                            <label>🎯 Целевая сумма</label>
+                            <input type="number" id="fcGoal" onblur="saveForecastState()">
+                        </div>
+                    </div>
+                    <button class="btn btn-purple" onclick="calcForecast()">🔮 Рассчитать прогноз</button>
+                    <button class="btn btn-primary" style="margin-top:10px" onclick="syncForecastToStats()">🔗 Синхронизировать цели со статистикой</button>
+                    <div id="fcInfo" style="margin-top: 14px; padding: 12px; background: var(--surface2); border-radius: 14px; font-size: 13px; text-align: center;"></div>
+                </div>
+                <div class="card">
+                    <div class="card-title">📅 Прогноз по месяцам</div>
+                    <div class="table-wrapper">
+                        <table class="forecast-table" id="forecastTable">
+                            <thead><tr><th>Месяц</th><th>Пополн.</th><th>Ставка</th><th>%</th><th>Итого</th><th>До цели</th></tr></thead>
+                            <tbody id="forecastBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Вкладка Пользователи -->
+        <div id="users" class="tab-content">
+            <div class="container">
+                <div class="card">
+                    <div class="card-title">👥 Управление пользователями</div>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <input type="text" id="newUserName" placeholder="Имя нового пользователя">
+                        </div>
+                    </div>
+                    <button class="btn btn-success" onclick="addUser()">➕ Добавить пользователя</button>
+                    <div style="margin-top: 16px;">
+                        <div class="table-wrapper">
+                            <table id="usersTable">
+                                <thead><tr><th>Пользователь</th><th style="text-align:right;width:110px">Действие</th></tr></thead>
+                                <tbody id="usersBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="bottom-nav">
+    <button class="nav-item active" data-tab="diary"><span>📔</span><span>Дневник</span></button>
+    <button class="nav-item" data-tab="stats"><span>📊</span><span>Статистика</span></button>
+    <button class="nav-item" data-tab="forecast"><span>🔮</span><span>Прогноз</span></button>
+    <button class="nav-item" data-tab="users"><span>👥</span><span>Пользователи</span></button>
+</div>
+
+<!-- Модальное окно -->
+<div id="detailModal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle">📋 Детали месяца</h3>
+        <div id="modalDetails"></div>
+        <button class="close-modal" onclick="closeModal()">Закрыть</button>
+    </div>
+</div>
+
+<script>
+    // ========== ДАННЫЕ ==========
+    let appData = {
+        users: { "Пользователь 1": { name: "Пользователь 1", deposits: [] } },
+        monthlyTargets: {},
+        monthlyRates: {},
+        depositHistory: [],
+        forecastParams: { months: 12, rate: 8.5, dep: 10000, goal: 0 },
+        forecastOverrides: {}
+    };
+
+    let charts = {};
+    let currentTab = 0;
+    let isInitialized = false;
+
+    // ========== СОХРАНЕНИЕ ==========
+    function saveData() {
+        localStorage.setItem('savings_diary', JSON.stringify(appData));
+    }
+
+    function saveForecastState() {
+        appData.forecastParams = {
+            months: parseInt(document.getElementById('fcMonths').value) || 12,
+            rate: parseFloat(document.getElementById('fcRate').value) || 8.5,
+            dep: parseFloat(document.getElementById('fcDep').value) || 10000,
+            goal: parseFloat(document.getElementById('fcGoal').value) || 0
+        };
+        appData.forecastOverrides = { ...fcOverrides };
+        saveData();
+    }
+
+    function loadData() {
+        const saved = localStorage.getItem('savings_diary');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            appData = { ...appData, ...parsed };
+            // Ensure nested defaults exist
+            if (!appData.forecastParams) appData.forecastParams = { months: 12, rate: 8.5, dep: 10000, goal: 0 };
+            if (!appData.forecastOverrides) appData.forecastOverrides = {};
+        }
+        refreshAll();
+    }
+
+    // ========== ВСПОМОГАТЕЛЬНЫЕ ==========
+    function formatNumber(n) {
+        return new Intl.NumberFormat('ru-RU').format(Math.round(n));
+    }
+
+    function formatFullNumber(n) {
+        return new Intl.NumberFormat('ru-RU').format(Math.round(n));
+    }
+
+    function getMonthKey(date) {
+        return date.substring(0, 7);
+    }
+
+    function getMonthStatus(monthKey) {
+        let total = 0;
+        for (let d of appData.depositHistory) {
+            if (d.monthKey === monthKey) total += d.amount;
+        }
+        const target = appData.monthlyTargets[monthKey] || 0;
+        return { target, total, completed: total >= target && target > 0, deficit: Math.max(0, target - total) };
+    }
+
+    function getAllMonths() {
+        let months = new Set();
+        for (let t in appData.monthlyTargets) months.add(t);
+        for (let r in appData.monthlyRates) months.add(r);
+        for (let d of appData.depositHistory) months.add(d.monthKey);
+        return Array.from(months).sort();
+    }
+
+    function getBalanceWithInterest() {
+        // Только фактические месяцы с реальными взносами — не включаем будущие синхронизированные
+        const curMonth = new Date().toISOString().substring(0, 7);
+        let balance = 0;
+        for (let mk of getAllMonths()) {
+            if (mk > curMonth) continue; // пропускаем будущие
+            const rate = appData.monthlyRates[mk] || 0;
+            const monthlyTotal = getMonthStatus(mk).total;
+            if (monthlyTotal === 0 && balance === 0) continue; // пропускаем пустые до первого взноса
+            const interest = balance * (rate / 12 / 100);
+            balance += interest + monthlyTotal;
+        }
+        return balance;
+    }
+
+    // ========== ОПЕРАЦИИ ==========
+    function addDeposit() {
+        const date = document.getElementById('depositDate').value;
+        const amount = parseFloat(document.getElementById('depositAmount').value);
+        const user = document.getElementById('depositUser').value;
+
+        if (!date || isNaN(amount) || amount <= 0) {
+            alert('Введите корректные данные');
+            return;
+        }
+
+        appData.depositHistory.push({
+            user: user,
+            date: date,
+            amount: amount,
+            monthKey: getMonthKey(date)
+        });
+
+        saveData();
+        refreshAll();
+        setStatus(`➕ Добавлено ${formatNumber(amount)} ₽`);
+    }
+
+    function deleteDeposit(index) {
+        if (confirm('Удалить запись?')) {
+            appData.depositHistory.splice(index, 1);
+            saveData();
+            refreshAll();
+            setStatus('🗑 Запись удалена');
+        }
+    }
+
+    function saveTarget() {
+        const month = document.getElementById('targetMonth').value;
+        const amount = parseFloat(document.getElementById('targetAmount').value);
+        if (month && amount > 0) {
+            appData.monthlyTargets[month] = amount;
+        } else if (month) {
+            delete appData.monthlyTargets[month];
+        }
+        saveData();
+        refreshAll();
+        setStatus(`🎯 Цель для ${month}: ${formatNumber(amount)} ₽`);
+    }
+
+    function saveRate() {
+        const month = document.getElementById('rateMonth').value;
+        const rate = parseFloat(document.getElementById('rateValue').value);
+        if (month && rate > 0) {
+            appData.monthlyRates[month] = rate;
+        } else if (month) {
+            delete appData.monthlyRates[month];
+        }
+        saveData();
+        refreshAll();
+        setStatus(`📈 Ставка для ${month}: ${rate}%`);
+    }
+
+    function addUser() {
+        const name = document.getElementById('newUserName').value.trim();
+        if (!name) return alert('Введите имя');
+        if (appData.users[name]) return alert('Пользователь уже существует');
+        appData.users[name] = { name: name, deposits: [] };
+        document.getElementById('newUserName').value = '';
+        saveData();
+        refreshAll();
+        setStatus(`👤 Добавлен пользователь ${name}`);
+    }
+
+    function deleteUser(name) {
+        if (confirm(`Удалить пользователя "${name}"?`)) {
+            delete appData.users[name];
+            saveData();
+            refreshAll();
+            setStatus(`🗑 Пользователь ${name} удалён`);
+        }
+    }
+
+    // ========== МОДАЛЬНОЕ ОКНО ==========
+    function showMonthDetails(monthKey, balanceBefore, interest, totalWithInterest) {
+        const rate = appData.monthlyRates[monthKey] || 0;
+        const status = getMonthStatus(monthKey);
+        const balanceAfter = balanceBefore + interest + status.total;
+        
+        const details = `
+            <div class="modal-detail-row"><span>📆 Месяц:</span><span>${monthKey}</span></div>
+            <div class="modal-detail-row"><span>💰 Остаток на начало:</span><span>${formatFullNumber(balanceBefore)} ₽</span></div>
+            <div class="modal-detail-row"><span>📈 Ставка месяца:</span><span>${rate ? rate.toFixed(2) + '%' : '—'}</span></div>
+            <div class="modal-detail-row"><span>💹 Начислено процентов:</span><span style="color:var(--green)">+${formatFullNumber(interest)} ₽</span></div>
+            <div class="modal-detail-row"><span>➕ Пополнено за месяц:</span><span>${formatFullNumber(status.total)} ₽</span></div>
+            <div class="modal-detail-row"><span>🎯 Цель месяца:</span><span>${status.target ? formatFullNumber(status.target) + ' ₽' : '—'}</span></div>
+            <div class="modal-detail-row"><span>📊 Выполнение цели:</span><span>${status.target ? Math.round(status.total/status.target*100) + '%' : '—'}</span></div>
+            <div class="modal-detail-row"><span>💰 Итого на конец:</span><span style="color:var(--blue); font-size:16px;">${formatFullNumber(balanceAfter)} ₽</span></div>
+        `;
+        
+        document.getElementById('modalTitle').innerHTML = `📋 ${monthKey}`;
+        document.getElementById('modalDetails').innerHTML = details;
+        document.getElementById('detailModal').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('detailModal').classList.remove('active');
+    }
+
+    // ========== ОБНОВЛЕНИЕ UI ==========
+    function refreshAll() {
+        refreshUsersCombo();
+        refreshHistoryTable();
+        refreshStatusTable();
+        refreshActualSavingsTable();
+        refreshMetrics();
+        updateTotalAndBalance();
+        loadTargetAndRate();
+        // Не вызываем refreshCharts() здесь, чтобы избежать лишней анимации
+    }
+
+    function updateTotalAndBalance() {
+        const balance = getBalanceWithInterest();
+        document.getElementById('totalAmount').innerHTML = `💰 ${formatNumber(balance)} ₽`;
+        document.getElementById('balanceDisplay').innerHTML = `${formatNumber(balance)} ₽`;
+    }
+
+    function refreshUsersCombo() {
+        const select = document.getElementById('depositUser');
+        select.innerHTML = '';
+        for (let name in appData.users) {
+            let option = document.createElement('option');
+            option.value = name;
+            option.textContent = name;
+            select.appendChild(option);
+        }
+
+        const usersBody = document.getElementById('usersBody');
+        usersBody.innerHTML = '';
+        for (let name in appData.users) {
+            let row = usersBody.insertRow();
+            row.insertCell(0).textContent = name;
+            let delCell = row.insertCell(1);
+            delCell.style.textAlign = 'right';
+            let delBtn = document.createElement('button');
+            delBtn.textContent = '🗑 Удалить';
+            delBtn.className = 'btn btn-danger';
+            delBtn.style.padding = '6px 12px';
+            delBtn.style.fontSize = '12px';
+            delBtn.style.width = 'auto';
+            delBtn.onclick = () => deleteUser(name);
+            delCell.appendChild(delBtn);
+        }
+    }
+
+    function refreshHistoryTable() {
+        const tbody = document.getElementById('historyBody');
+        tbody.innerHTML = '';
+        // Создаём индексированную копию и сортируем по дате (новые сверху)
+        const indexed = appData.depositHistory.map((d, i) => ({ ...d, origIdx: i }));
+        indexed.sort((a, b) => b.date.localeCompare(a.date));
+        for (let n = 0; n < indexed.length; n++) {
+            const d = indexed[n];
+            const status = getMonthStatus(d.monthKey);
+            const row = tbody.insertRow();
+            row.insertCell(0).textContent = n + 1;
+            row.insertCell(1).textContent = d.date;
+            row.insertCell(2).textContent = d.user;
+            row.insertCell(3).textContent = formatNumber(d.amount) + ' ₽';
+            row.insertCell(4).innerHTML = status.completed ? '<span style="color:var(--green)">✔ Выполнен</span>' : '<span style="color:var(--orange)">◉ В процессе</span>';
+            row.insertCell(5).innerHTML = `<button class="btn btn-danger" style="padding:4px 10px; font-size:12px; width:auto" onclick="deleteDeposit(${d.origIdx})">✖</button>`;
+        }
+    }
+
+    function refreshStatusTable() {
+        const tbody = document.getElementById('statusBody');
+        tbody.innerHTML = '';
+        const fcGoal = appData.forecastGoal || 0;
+        const allMonths = getAllMonths();
+        const curMonth = new Date().toISOString().substring(0, 7);
+
+        // Вычисляем накопленный баланс (взносы + проценты) для каждого месяца
+        let runBal = 0;
+        const balanceBeforeMap = {};
+        const balanceAfterMap = {};
+        for (let mk of allMonths) {
+            balanceBeforeMap[mk] = runBal;
+            const rate = appData.monthlyRates[mk] || 0;
+            const interest = runBal * (rate / 12 / 100);
+            runBal += interest + getMonthStatus(mk).total;
+            balanceAfterMap[mk] = runBal;
+        }
+
+        let goalReached = false;
+        let runBal2 = 0;
+
+        for (let mk of allMonths) {
+            const rate = appData.monthlyRates[mk] || 0;
+            const status = getMonthStatus(mk);
+            const interest = balanceBeforeMap[mk] * (rate / 12 / 100);
+            runBal2 = balanceAfterMap[mk];
+
+            const isFuture = mk > curMonth;
+
+            // Если задана цель прогноза — показываем будущие только до достижения
+            if (fcGoal > 0 && isFuture && goalReached) continue;
+
+            const row = tbody.insertRow();
+            row.style.cursor = 'pointer';
+            row.onclick = () => showMonthDetails(mk, balanceBeforeMap[mk], interest, runBal2);
+
+            if (isFuture) {
+                row.style.opacity = '0.75';
+                row.style.fontStyle = 'italic';
+            }
+
+            const label = new Date(mk + '-01').toLocaleDateString('ru-RU', { month: 'short', year: 'numeric' });
+            row.insertCell(0).innerHTML = `<strong style="font-size:11px">${label}</strong>`;
+            row.insertCell(1).innerHTML = rate ? `<span style="color:var(--teal)">${rate.toFixed(2)}%</span>` : '—';
+            row.insertCell(2).textContent = formatNumber(status.target) + ' ₽';
+            row.insertCell(3).textContent = isFuture ? '—' : formatNumber(status.total) + ' ₽';
+            row.insertCell(4).innerHTML = interest ? `<span style="color:var(--green)">+${formatNumber(interest)} ₽</span>` : '—';
+
+            // Статус: сравниваем накопленный баланс (с процентами) с целью
+            if (fcGoal > 0) {
+                const remaining = Math.max(0, fcGoal - runBal2);
+                const pct = Math.min(100, Math.round(runBal2 / fcGoal * 100));
+                if (remaining <= 0) {
+                    row.insertCell(5).innerHTML = `<span style="color:var(--green)">🎯 Цель!</span>`;
+                    goalReached = true;
+                } else if (isFuture) {
+                    row.insertCell(5).innerHTML = `<span style="color:var(--orange);font-size:10px">${pct}% (−${formatNumber(remaining)} ₽)</span>`;
+                } else {
+                    // Прошедший месяц — показываем % от цели и накопленный баланс
+                    row.insertCell(5).innerHTML = `<span style="color:var(--blue);font-size:10px">${pct}% от цели</span>`;
+                }
+            } else {
+                // Нет цели прогноза — стандартный статус по плану месяца
+                if (isFuture) {
+                    row.insertCell(5).innerHTML = '<span style="color:var(--text-sub)">📅 Запланирован</span>';
+                } else if (status.target > 0) {
+                    row.insertCell(5).innerHTML = status.completed
+                        ? '<span style="color:var(--green)">✅ Выполнен</span>'
+                        : '<span style="color:var(--orange)">⏳ В работе</span>';
+                } else {
+                    row.insertCell(5).innerHTML = '<span style="color:var(--text-sub)">—</span>';
+                }
+            }
+        }
+    }
+
+    function refreshActualSavingsTable() {
+        const tbody = document.getElementById('actualSavingsBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        const allMonths = getAllMonths();
+        const curMonth = new Date().toISOString().substring(0, 7);
+        // Только прошедшие/текущие месяцы с реальными данными
+        const pastMonths = allMonths.filter(mk => mk <= curMonth && getMonthStatus(mk).total > 0);
+        if (pastMonths.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-sub);padding:16px">Нет данных о накоплениях</td></tr>';
+            return;
+        }
+
+        let balance = 0;
+        for (let mk of pastMonths) {
+            const rate = appData.monthlyRates[mk] || 0;
+            const status = getMonthStatus(mk);
+            const balBefore = balance;
+            const interest = balance * (rate / 12 / 100);
+            balance += interest + status.total;
+
+            const label = new Date(mk + '-01').toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+            const row = tbody.insertRow();
+            row.style.cursor = 'pointer';
+            row.onclick = () => showMonthDetails(mk, balBefore, interest, balance);
+
+            row.insertCell(0).innerHTML = `<strong style="font-size:11px">${label}</strong>`;
+            row.insertCell(1).innerHTML = `<span style="color:var(--text)">${formatNumber(status.total)} ₽</span>`;
+            row.insertCell(2).innerHTML = interest > 0
+                ? `<span style="color:var(--green)">+${formatNumber(interest)} ₽</span>`
+                : '<span style="color:var(--text-sub)">—</span>';
+            row.insertCell(3).innerHTML = `<strong style="color:var(--blue)">${formatNumber(balance)} ₽</strong>`;
+            const fcGoal = appData.forecastGoal || 0;
+            if (fcGoal > 0) {
+                const pct = Math.min(100, (balance / fcGoal * 100).toFixed(1));
+                const barW = Math.min(100, Math.round(balance / fcGoal * 100));
+                row.insertCell(4).innerHTML = `<div style="min-width:70px">
+                    <div style="font-size:10px;color:var(--text-sub);margin-bottom:3px">${pct}%</div>
+                    <div style="height:4px;background:var(--surface3);border-radius:4px">
+                        <div style="width:${barW}%;height:100%;background:var(--blue);border-radius:4px"></div>
+                    </div>
+                </div>`;
+            } else {
+                row.insertCell(4).innerHTML = '—';
+            }
+        }
+    }
+
+    function refreshMetrics() {
+        const allMonths = getAllMonths();
+        const curMonth = new Date().toISOString().substring(0, 7);
+
+        // Только месяцы с реальными взносами (не будущие синхронизированные)
+        const actualMonths = allMonths.filter(mk => mk <= curMonth && getMonthStatus(mk).total > 0);
+
+        let actualBalance = 0;
+        let totalInterest = 0;
+        for (let mk of actualMonths) {
+            const rate = appData.monthlyRates[mk] || 0;
+            const monthlyTotal = getMonthStatus(mk).total;
+            const interest = actualBalance * (rate / 12 / 100);
+            totalInterest += interest;
+            actualBalance += interest + monthlyTotal;
+        }
+
+        // Текущий месяц
+        const curStatus = getMonthStatus(curMonth);
+        const curRate = appData.monthlyRates[curMonth] || 0;
+        let balanceBeforeCur = 0;
+        for (let mk of actualMonths) {
+            if (mk < curMonth) {
+                const rate = appData.monthlyRates[mk] || 0;
+                const interest = balanceBeforeCur * (rate / 12 / 100);
+                balanceBeforeCur += interest + getMonthStatus(mk).total;
+            }
+        }
+        const curInterest = balanceBeforeCur * (curRate / 12 / 100);
+
+        // Планы — только среди прошедших месяцев с заданными целями
+        const pastMonthsWithTarget = actualMonths.filter(m => getMonthStatus(m).target > 0);
+        const done = pastMonthsWithTarget.filter(m => getMonthStatus(m).completed).length;
+        const best = Math.max(...actualMonths.map(m => getMonthStatus(m).total), 0);
+
+        const fcGoal = appData.forecastGoal || 0;
+        const toGoal = fcGoal > 0 ? Math.max(0, fcGoal - actualBalance) : null;
+
+        const metrics = [
+            { label: '💰 Фактически накоплено', value: formatNumber(actualBalance) + ' ₽', color: 'var(--blue)' },
+            { label: '📅 Текущий месяц', value: formatNumber(curStatus.total) + ' ₽', color: 'var(--teal)' },
+            { label: '📈 Доход % (тек. месяц)', value: curInterest ? formatNumber(curInterest) + ' ₽' : '—', color: 'var(--green)' },
+            { label: '✅ Планов выполнено', value: pastMonthsWithTarget.length ? `${done} / ${pastMonthsWithTarget.length}` : '—', color: 'var(--purple)' },
+            { label: '🏆 Лучший месяц', value: formatNumber(best) + ' ₽', color: 'var(--orange)' },
+            { label: '💹 Всего процентов', value: formatNumber(totalInterest) + ' ₽', color: 'var(--yellow)' }
+        ];
+
+        if (fcGoal > 0) {
+            metrics.push({ label: '🎯 До цели', value: toGoal > 0 ? formatNumber(toGoal) + ' ₽' : '✅ Достигнута!', color: toGoal > 0 ? 'var(--orange)' : 'var(--green)' });
+        }
+
+        const grid = document.getElementById('metricsGrid');
+        grid.innerHTML = metrics.map(m => `
+            <div class="metric-card">
+                <div class="metric-label">${m.label}</div>
+                <div class="metric-value" style="color:${m.color}">${m.value}</div>
+            </div>
+        `).join('');
+
+        // Баннер синхронизации с прогнозом (только инфо, кнопка внизу)
+        const syncBanner = document.getElementById('syncBanner');
+        const unsyncBlock = document.getElementById('unsyncBlock');
+        const hasFutureTargets = Object.keys(appData.monthlyTargets).some(mk => mk > curMonth);
+        if (hasFutureTargets || fcGoal > 0) {
+            const futureCount = Object.keys(appData.monthlyTargets).filter(mk => mk > curMonth).length;
+            syncBanner.innerHTML = `
+                <div style="display:flex;align-items:center;gap:8px;
+                    background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.25);
+                    border-radius:12px;padding:9px 12px;margin-bottom:12px">
+                    <span style="font-size:13px">🔗</span>
+                    <span style="font-size:12px;color:var(--text-sub)">Синхронизировано с прогнозом
+                        ${futureCount > 0 ? `<span style="color:var(--blue)"> · ${futureCount} мес.</span>` : ''}
+                        ${fcGoal > 0 ? `<span style="color:var(--orange)"> · Цель: ${formatNumber(fcGoal)} ₽</span>` : ''}
+                    </span>
+                </div>`;
+            if (unsyncBlock) unsyncBlock.innerHTML = `
+                <button onclick="unsyncForecast()" class="btn btn-danger" style="margin-bottom:16px">
+                    ✖ Отменить синхронизацию с прогнозом
+                </button>`;
+        } else {
+            syncBanner.innerHTML = '';
+            if (unsyncBlock) unsyncBlock.innerHTML = '';
+        }
+
+        // Долг по текущему месяцу (невыполненные цели прошлых месяцев с реальными взносами)
+        const debtCard = document.getElementById('debtCard');
+        let totalDebt = 0;
+        const debtMonths = [];
+        for (let mk of actualMonths) {
+            if (mk >= curMonth) continue;
+            const s = getMonthStatus(mk);
+            if (s.target > 0 && s.deficit > 0) {
+                totalDebt += s.deficit;
+                debtMonths.push({ mk, deficit: s.deficit });
+            }
+        }
+
+        if (totalDebt > 0) {
+            const rows = debtMonths.map(d => {
+                const label = new Date(d.mk + '-01').toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+                return `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+                    <span style="color:var(--text-sub)">${label}</span>
+                    <span style="color:var(--red);font-weight:600">-${formatNumber(d.deficit)} ₽</span>
+                </div>`;
+            }).join('');
+            debtCard.innerHTML = `
+                <div class="card" style="border-color: rgba(248,81,73,0.4); margin-bottom:14px">
+                    <div class="card-title" style="color:var(--red)">⚠️ Накопленный долг по планам</div>
+                    ${rows}
+                    <div style="display:flex;justify-content:space-between;padding:10px 0 0;font-size:14px;font-weight:700">
+                        <span>Итого недовнесено:</span>
+                        <span style="color:var(--red)">-${formatNumber(totalDebt)} ₽</span>
+                    </div>
+                    <div style="margin-top:10px;padding:8px 12px;background:rgba(248,81,73,0.1);border-radius:10px;font-size:12px;color:var(--text-sub)">
+                        💡 Рекомендуется внести дополнительно <strong style="color:var(--orange)">${formatNumber(totalDebt)} ₽</strong> для выполнения плана
+                    </div>
+                </div>`;
+        } else {
+            debtCard.innerHTML = '';
+        }
+    }
+
+    function loadTargetAndRate() {
+        const today = new Date().toISOString().substring(0, 7);
+        document.getElementById('targetMonth').value = today;
+        document.getElementById('rateMonth').value = today;
+
+        const target = appData.monthlyTargets[today] || 0;
+        document.getElementById('targetAmount').value = target;
+        const status = getMonthStatus(today);
+        document.getElementById('targetInfo').innerHTML = status.target ? 
+            `📊 Собрано: <strong>${formatNumber(status.total)} ₽</strong> (${(status.total/status.target*100).toFixed(1)}%)<br>🎯 Остаток: ${formatNumber(status.deficit)} ₽` : 
+            '⚡ Цель не задана на этот месяц';
+
+        const rate = appData.monthlyRates[today] || 0;
+        document.getElementById('rateValue').value = rate;
+        document.getElementById('rateInfo').innerHTML = rate ? `📈 Текущая ставка: <strong>${rate}%</strong> годовых` : '⚡ Ставка не задана';
+    }
+
+    // ========== ГРАФИКИ ==========
+    function refreshCharts() {
+        const months = getAllMonths();
+        if (months.length === 0) {
+            if (charts.userChart) charts.userChart.destroy();
+            if (charts.monthlyChart) charts.monthlyChart.destroy();
+            if (charts.cumulativeChart) charts.cumulativeChart.destroy();
+            return;
+        }
+
+        const colors = {
+            blue: '#58A6FF',
+            green: '#3FB950',
+            orange: '#F0883E',
+            purple: '#BC8CFF',
+            teal: '#39D353',
+            red: '#F85149'
+        };
+
+        const userDatasets = [];
+        let idx = 0;
+        const userColors = [colors.blue, colors.green, colors.orange, colors.purple, colors.teal, colors.red];
+        
+        for (let uname in appData.users) {
+            const totals = months.map(mk => {
+                let sum = 0;
+                for (let d of appData.depositHistory) {
+                    if (d.user === uname && d.monthKey === mk) sum += d.amount;
+                }
+                return sum;
+            });
+            if (totals.some(v => v > 0)) {
+                userDatasets.push({
+                    label: uname,
+                    data: totals,
+                    borderColor: userColors[idx % userColors.length],
+                    backgroundColor: userColors[idx % userColors.length] + '30',
+                    fill: true,
+                    tension: 0.3,
+                    pointBackgroundColor: userColors[idx % userColors.length],
+                    pointBorderColor: '#161B22',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                });
+                idx++;
+            }
+        }
+
+        if (charts.userChart) charts.userChart.destroy();
+        const userCtx = document.getElementById('chartByUser').getContext('2d');
+        charts.userChart = new Chart(userCtx, {
+            type: 'line',
+            data: { 
+                labels: months, 
+                datasets: userDatasets.length ? userDatasets : [{ label: 'Нет данных', data: months.map(() => 0), borderColor: colors.blue }] 
+            },
+            options: {
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'top', labels: { color: '#E6EDF3', font: { size: 10 }, padding: 16 } } },
+                scales: { y: { grid: { color: '#30363D' }, ticks: { color: '#8B949E' } }, x: { ticks: { color: '#8B949E', rotation: 45, font: { size: 9 } } } }
+            }
+        });
+
+        const totals = months.map(m => getMonthStatus(m).total);
+        const targets = months.map(m => getMonthStatus(m).target);
+        const barColors = totals.map((t, i) => (t >= targets[i] && targets[i] > 0) ? colors.green : colors.blue);
+
+        if (charts.monthlyChart) charts.monthlyChart.destroy();
+        const monthlyCtx = document.getElementById('chartMonthly').getContext('2d');
+        charts.monthlyChart = new Chart(monthlyCtx, {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [
+                    { label: 'Собрано', data: totals, backgroundColor: barColors, borderRadius: 6 },
+                    { label: 'Цель', data: targets, type: 'line', borderColor: colors.orange, borderWidth: 2, fill: false, borderDash: [5, 5] }
+                ]
+            },
+            options: {
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'top', labels: { color: '#E6EDF3', font: { size: 10 }, padding: 16 } } },
+                scales: { y: { grid: { color: '#30363D' }, ticks: { color: '#8B949E' } }, x: { ticks: { color: '#8B949E', rotation: 45, font: { size: 9 } } } }
+            }
+        });
+
+        const cumulative = [];
+        let cum = 0;
+        for (let mk of months) {
+            cum += getMonthStatus(mk).total;
+            cumulative.push(cum);
+        }
+
+        // Прогноз по будущим месяцам (из синхронизированных целей)
+        const curMonth = new Date().toISOString().substring(0, 7);
+        const futureMonths = Object.keys(appData.monthlyTargets)
+            .filter(mk => mk > curMonth)
+            .sort();
+        const forecastLabels = [...months, ...futureMonths];
+        const forecastData = [...cumulative];
+        let runningBalance = cum;
+        for (let mk of futureMonths) {
+            runningBalance += appData.monthlyTargets[mk] || 0;
+            forecastData.push(runningBalance);
+        }
+
+        const fcGoalVal = appData.forecastGoal || 0;
+        const cumulativeDatasets = [
+            {
+                label: 'Фактически',
+                data: cumulative.map((v, i) => ({ x: months[i], y: v })),
+                borderColor: colors.teal,
+                backgroundColor: colors.teal + '30',
+                fill: true,
+                tension: 0.3,
+                pointBackgroundColor: colors.teal,
+                pointBorderColor: '#161B22',
+                pointBorderWidth: 2,
+                pointRadius: 4
+            }
+        ];
+
+        if (futureMonths.length > 0) {
+            // Прогнозная линия — начинается с последней фактической точки
+            const projectionData = months.map(() => null);
+            if (months.length > 0) projectionData[months.length - 1] = cumulative[cumulative.length - 1];
+            let rb = cumulative[cumulative.length - 1] || 0;
+            for (let mk of futureMonths) {
+                rb += appData.monthlyTargets[mk] || 0;
+                projectionData.push(rb);
+            }
+            cumulativeDatasets.push({
+                label: 'Прогноз взносов',
+                data: projectionData,
+                borderColor: colors.purple,
+                backgroundColor: colors.purple + '18',
+                fill: false,
+                tension: 0.3,
+                borderDash: [6, 4],
+                pointBackgroundColor: colors.purple,
+                pointBorderColor: '#161B22',
+                pointBorderWidth: 2,
+                pointRadius: 3
+            });
+        }
+
+        if (fcGoalVal > 0) {
+            cumulativeDatasets.push({
+                label: `Цель (${formatNumber(fcGoalVal)} ₽)`,
+                data: forecastLabels.map(() => fcGoalVal),
+                borderColor: colors.orange,
+                backgroundColor: 'transparent',
+                fill: false,
+                borderDash: [4, 4],
+                borderWidth: 2,
+                pointRadius: 0
+            });
+        }
+
+        if (charts.cumulativeChart) charts.cumulativeChart.destroy();
+        const cumCtx = document.getElementById('chartCumulative').getContext('2d');
+        charts.cumulativeChart = new Chart(cumCtx, {
+            type: 'line',
+            data: {
+                labels: forecastLabels,
+                datasets: cumulativeDatasets
+            },
+            options: {
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'top', labels: { color: '#E6EDF3', font: { size: 10 }, padding: 16 } } },
+                scales: { y: { grid: { color: '#30363D' }, ticks: { color: '#8B949E' } }, x: { ticks: { color: '#8B949E', rotation: 45, font: { size: 9 } } } }
+            }
+        });
+    }
+
+    // ========== ПРОГНОЗ ==========
+    function getForecastMonthLabel(offsetFromNow) {
+        const d = new Date();
+        d.setDate(1);
+        d.setMonth(d.getMonth() + offsetFromNow);
+        return d.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+    }
+
+    function getForecastMonthKey(offsetFromNow) {
+        const d = new Date();
+        d.setDate(1);
+        d.setMonth(d.getMonth() + offsetFromNow);
+        return d.toISOString().substring(0, 7);
+    }
+
+    // Хранилище переопределений строк: { rowIndex: { dep, rate } }
+    let fcOverrides = {};
+
+    function collectOverridesFromDOM() {
+        const rows = document.querySelectorAll('#forecastBody tr');
+        rows.forEach(row => {
+            const idx = parseInt(row.dataset.idx);
+            if (isNaN(idx)) return;
+            const depInput = row.querySelector('.fc-dep-input');
+            const rateInput = row.querySelector('.fc-rate-input');
+            const dep = parseFloat(depInput?.value);
+            const rate = parseFloat(rateInput?.value);
+            if (!isNaN(dep) || !isNaN(rate)) {
+                fcOverrides[idx] = fcOverrides[idx] || {};
+                if (!isNaN(dep)) fcOverrides[idx].dep = dep;
+                if (!isNaN(rate)) fcOverrides[idx].rate = rate;
+            }
+        });
+        // Persist to storage
+        saveForecastState();
+    }
+
+    function applyFromRow(fromIdx) {
+        collectOverridesFromDOM();
+        const totalRows = parseInt(document.getElementById('fcMonths').value) || 0;
+        const override = fcOverrides[fromIdx];
+        if (!override) return;
+        for (let j = fromIdx; j < totalRows; j++) {
+            fcOverrides[j] = { dep: override.dep, rate: override.rate };
+        }
+        rebuildForecastTable();
+    }
+
+    function rebuildForecastTable() {
+        const months = parseInt(document.getElementById('fcMonths').value);
+        const baseRate = parseFloat(document.getElementById('fcRate').value);
+        const baseDep = parseFloat(document.getElementById('fcDep').value);
+        const goal = parseFloat(document.getElementById('fcGoal').value) || 0;
+
+        if (isNaN(months) || isNaN(baseRate) || isNaN(baseDep) || months <= 0) return;
+
+        let balance = getBalanceWithInterest();
+        const tbody = document.getElementById('forecastBody');
+        tbody.innerHTML = '';
+        let goalHit = false;
+        let goalMonth = null;
+        let goalMonthLabel = null;
+
+        for (let i = 0; i < months; i++) {
+            const override = fcOverrides[i];
+            const rate = (override && override.rate !== undefined) ? override.rate : baseRate;
+            const dep = (override && override.dep !== undefined) ? override.dep : baseDep;
+            const balBefore = balance;
+            const interest = balance * (rate / 12 / 100);
+            balance += interest + dep;
+            const monthLabel = getForecastMonthLabel(i + 1);
+            const monthKey = getForecastMonthKey(i + 1);
+            const untilGoal = Math.max(0, goal - balance);
+
+            const row = tbody.insertRow();
+            row.dataset.idx = i;
+
+            if (goal && balance >= goal && !goalHit) {
+                goalMonth = i + 1;
+                goalMonthLabel = monthLabel;
+                row.style.background = 'rgba(63, 185, 80, 0.2)';
+                goalHit = true;
+            }
+
+            // Ячейка: месяц
+            row.insertCell(0).innerHTML = `<span style="font-size:10px;font-weight:600">${monthLabel}</span>`;
+
+            // Ячейка: пополнение (редактируемое) — обновление только по blur
+            const depCell = row.insertCell(1);
+            depCell.innerHTML = `<div style="display:flex;align-items:center;gap:4px">
+                <input class="fc-dep-input" type="number" value="${dep}" step="100"
+                    style="width:72px;padding:4px 6px;font-size:11px;border-radius:8px;background:var(--surface3);border:1px solid var(--border);color:var(--text)"
+                    onblur="collectOverridesFromDOM();rebuildForecastTable()">
+                <button onclick="applyFromRow(${i})" title="Применить до конца"
+                    style="background:var(--blue);border:none;color:white;border-radius:6px;padding:3px 6px;font-size:10px;cursor:pointer;white-space:nowrap">↓все</button>
+            </div>`;
+
+            // Ячейка: ставка (редактируемая) — обновление только по blur
+            const rateCell = row.insertCell(2);
+            rateCell.innerHTML = `<input class="fc-rate-input" type="number" value="${rate.toFixed(2)}" step="0.1"
+                style="width:58px;padding:4px 6px;font-size:11px;border-radius:8px;background:var(--surface3);border:1px solid var(--border);color:var(--teal)"
+                onblur="collectOverridesFromDOM();rebuildForecastTable()">`;
+
+            // Ячейка: проценты
+            row.insertCell(3).innerHTML = `<span style="color:var(--green)">+${formatNumber(interest)} ₽</span>`;
+
+            // Ячейка: итого
+            row.insertCell(4).innerHTML = `<strong style="color:var(--blue)">${formatNumber(balance)} ₽</strong>`;
+
+            // Ячейка: до цели
+            row.insertCell(5).innerHTML = goal
+                ? `<span style="color:${untilGoal > 0 ? 'var(--orange)' : 'var(--green)'}">${untilGoal > 0 ? formatNumber(untilGoal) + ' ₽' : '✅'}</span>`
+                : '—';
+
+            // Клик по строке → модальное окно (кроме кликов по инпутам/кнопкам)
+            row.style.cursor = 'pointer';
+            row.onclick = (function(mLabel, bal, intr, depAmt, rt, tot, g) {
+                return function(e) {
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+                    const details = `
+                        <div class="modal-detail-row"><span>📆 Месяц:</span><span>${mLabel}</span></div>
+                        <div class="modal-detail-row"><span>💰 Остаток на начало:</span><span>${formatFullNumber(bal)} ₽</span></div>
+                        <div class="modal-detail-row"><span>➕ Пополнение:</span><span>${formatFullNumber(depAmt)} ₽</span></div>
+                        <div class="modal-detail-row"><span>📈 Ставка:</span><span>${rt.toFixed(2)}%</span></div>
+                        <div class="modal-detail-row"><span>💹 Начислено процентов:</span><span style="color:var(--green)">+${formatFullNumber(intr)} ₽</span></div>
+                        <div class="modal-detail-row"><span>💰 Итого на конец:</span><span style="color:var(--blue);font-size:16px">${formatFullNumber(tot)} ₽</span></div>
+                        ${g ? `<div class="modal-detail-row"><span>🎯 До цели:</span><span>${formatFullNumber(Math.max(0, g - tot))} ₽</span></div>` : ''}
+                    `;
+                    document.getElementById('modalTitle').innerHTML = `📋 ${mLabel}`;
+                    document.getElementById('modalDetails').innerHTML = details;
+                    document.getElementById('detailModal').classList.add('active');
+                };
+            })(monthLabel, balBefore, interest, dep, rate, balance, goal);
+        }
+
+        const finalBalance = balance;
+        let info = `🎯 Итоговый баланс: <strong>${formatNumber(finalBalance)} ₽</strong>`;
+        if (goal) {
+            if (goalHit) {
+                info += `<br>✅ Цель ${formatNumber(goal)} ₽ будет достигнута: <strong>${goalMonthLabel}</strong>`;
+            } else {
+                info += `<br>⏳ До цели: <strong style="color:var(--orange)">${formatNumber(goal - finalBalance)} ₽</strong>`;
+            }
+        }
+        document.getElementById('fcInfo').innerHTML = info;
+    }
+
+    function syncForecastToStats() {
+        const months = parseInt(document.getElementById('fcMonths').value);
+        const baseRate = parseFloat(document.getElementById('fcRate').value);
+        const baseDep = parseFloat(document.getElementById('fcDep').value);
+        const goal = parseFloat(document.getElementById('fcGoal').value) || 0;
+
+        if (isNaN(months) || isNaN(baseDep) || months <= 0 || baseDep <= 0) {
+            alert('Сначала задайте параметры прогноза (срок и ежемесячное пополнение)');
+            return;
+        }
+        const curMonth = new Date().toISOString().substring(0, 7);
+        let synced = 0;
+        for (let i = 1; i <= months; i++) {
+            const mk = getForecastMonthKey(i);
+            if (mk > curMonth) {
+                const override = fcOverrides[i - 1];
+                const dep = override ? override.dep : baseDep;
+                const rate = override ? override.rate : baseRate;
+                // Всегда обновляем цель по прогнозу (включая изменённые строки)
+                appData.monthlyTargets[mk] = dep;
+                if (rate > 0 && !appData.monthlyRates[mk]) {
+                    appData.monthlyRates[mk] = rate;
+                }
+                synced++;
+            }
+        }
+        // Сохраняем итоговую цель накоплений для отображения в статистике
+        if (goal > 0) {
+            appData.forecastGoal = goal;
+        } else {
+            delete appData.forecastGoal;
+        }
+        saveData();
+        refreshAll();
+        if (typeof refreshCharts === 'function') refreshCharts();
+        setStatus(`🔗 Синхронизировано ${synced} месяцев (${goal > 0 ? 'цель ' + formatNumber(goal) + ' ₽' : 'без итоговой цели'})`);
+    }
+
+    function unsyncForecast() {
+        if (!confirm('Отменить синхронизацию? Все будущие плановые цели будут удалены.')) return;
+        const curMonth = new Date().toISOString().substring(0, 7);
+        let removed = 0;
+        // Удаляем все будущие цели
+        for (let mk in appData.monthlyTargets) {
+            if (mk > curMonth) {
+                delete appData.monthlyTargets[mk];
+                removed++;
+            }
+        }
+        // Удаляем будущие ставки которые были добавлены синхронизацией
+        for (let mk in appData.monthlyRates) {
+            if (mk > curMonth) {
+                delete appData.monthlyRates[mk];
+            }
+        }
+        delete appData.forecastGoal;
+        saveData();
+        refreshAll();
+        setTimeout(() => refreshCharts(), 50);
+        setStatus(`🗑 Синхронизация отключена, удалено ${removed} будущих целей`);
+    }
+
+    function calcForecast() {
+        fcOverrides = {};
+        saveForecastState();
+        rebuildForecastTable();
+    }
+
+    function restoreForecastState() {
+        const p = appData.forecastParams || {};
+        if (p.months) document.getElementById('fcMonths').value = p.months;
+        if (p.rate)   document.getElementById('fcRate').value   = p.rate;
+        if (p.dep)    document.getElementById('fcDep').value    = p.dep;
+        if (p.goal)   document.getElementById('fcGoal').value   = p.goal;
+        // Restore per-row overrides
+        fcOverrides = {};
+        const savedOverrides = appData.forecastOverrides || {};
+        for (let k in savedOverrides) {
+            fcOverrides[parseInt(k)] = savedOverrides[k];
+        }
+        rebuildForecastTable();
+    }
+
+    function setStatus(msg) {
+        document.getElementById('statusMsg').innerHTML = `◈ ${msg}`;
+        setTimeout(() => {
+            document.getElementById('statusMsg').innerHTML = '◈ Готов к работе';
+        }, 3000);
+    }
+
+    // ========== СВАЙП-НАВИГАЦИЯ ==========
+    function initSwipe() {
+        const wrapper = document.getElementById('tabsWrapper');
+        const tabs = ['diary', 'stats', 'forecast', 'users'];
+        
+        let startX = 0;
+        let startY = 0;
+        let currentIndex = 0;
+        
+        function updateSwipePosition() {
+            wrapper.style.transform = `translateX(-${currentIndex * 100}%)`;
+        }
+        
+        function goToTab(index) {
+            if (index < 0) index = 0;
+            if (index >= tabs.length) index = tabs.length - 1;
+            currentIndex = index;
+            updateSwipePosition();
+            
+            // Обновляем активные кнопки
+            document.querySelectorAll('.nav-item').forEach((btn, i) => {
+                if (i === currentIndex) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+            
+            // Обновляем контент
+            if (tabs[currentIndex] === 'stats') {
+                setTimeout(() => refreshCharts(), 100);
+            }
+            if (tabs[currentIndex] === 'forecast') {
+                setTimeout(() => restoreForecastState(), 100);
+            }
+        }
+        
+        wrapper.addEventListener('touchstart', (e) => {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            isSwiping = null; // undecided
+            // If the touch started inside a scrollable table, don't swipe tabs
+            const inTable = e.target.closest('.table-wrapper');
+            if (inTable) {
+                isSwiping = false; // lock out tab-swipe for this gesture
+            }
+        });
+        
+        wrapper.addEventListener('touchmove', (e) => {
+            if (isSwiping === false) return;
+            const diffX = e.touches[0].clientX - startX;
+            const diffY = e.touches[0].clientY - startY;
+            if (isSwiping === null) {
+                if (Math.abs(diffX) > Math.abs(diffY) + 4) {
+                    isSwiping = true;
+                } else if (Math.abs(diffY) > Math.abs(diffX) + 4) {
+                    isSwiping = false;
+                    return;
+                } else {
+                    return;
+                }
+            }
+            e.preventDefault();
+            const percent = (diffX / window.innerWidth) * 100;
+            let newTransform = -currentIndex * 100 + percent;
+            if (newTransform > 0) newTransform = newTransform * 0.3;
+            if (newTransform < -(tabs.length - 1) * 100) newTransform = -(tabs.length - 1) * 100 + (newTransform + (tabs.length - 1) * 100) * 0.3;
+            wrapper.style.transform = `translateX(${newTransform}%)`;
+        }, { passive: false });
+        
+        wrapper.addEventListener('touchend', (e) => {
+            if (!isSwiping) { isSwiping = null; return; }
+            isSwiping = null;
+            const endX = e.changedTouches[0].clientX;
+            const diff = endX - startX;
+            if (Math.abs(diff) > 50) {
+                if (diff > 0 && currentIndex > 0) {
+                    currentIndex--;
+                } else if (diff < 0 && currentIndex < tabs.length - 1) {
+                    currentIndex++;
+                }
+            }
+            updateSwipePosition();
+            
+            document.querySelectorAll('.nav-item').forEach((btn, i) => {
+                if (i === currentIndex) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+            
+            if (tabs[currentIndex] === 'stats') {
+                setTimeout(() => refreshCharts(), 100);
+            }
+            if (tabs[currentIndex] === 'forecast') {
+                setTimeout(() => restoreForecastState(), 100);
+            }
+        });
+        
+        // Навигация по кнопкам
+        document.querySelectorAll('.nav-item').forEach((btn, idx) => {
+            btn.addEventListener('click', () => {
+                currentIndex = idx;
+                updateSwipePosition();
+                document.querySelectorAll('.nav-item').forEach((b, i) => {
+                    if (i === currentIndex) {
+                        b.classList.add('active');
+                    } else {
+                        b.classList.remove('active');
+                    }
+                });
+                if (tabs[currentIndex] === 'stats') {
+                    setTimeout(() => refreshCharts(), 100);
+                }
+                if (tabs[currentIndex] === 'forecast') {
+                    setTimeout(() => restoreForecastState(), 100);
+                }
+            });
+        });
+        
+        updateSwipePosition();
+    }
+
+    // ========== ИНИЦИАЛИЗАЦИЯ ==========
+    loadData();
+    initSwipe();
+    document.getElementById('depositDate').value = new Date().toISOString().substring(0, 10);
+    document.getElementById('targetMonth').value = new Date().toISOString().substring(0, 7);
+    document.getElementById('rateMonth').value = new Date().toISOString().substring(0, 7);
+
+    setTimeout(() => {
+        restoreForecastState();
+        refreshCharts();
+    }, 200);
+    
+    // Закрытие модалки по клику вне
+    document.getElementById('detailModal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('detailModal')) {
+            closeModal();
+        }
+    });
+</script>
+</body>
+</html>
